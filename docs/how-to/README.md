@@ -1,168 +1,179 @@
-Version 1.0.0 · OrcaSlicer 2.5
+Version 2.0.0 · OrcaSlicer 2.5
 
 # Line Art Studio: how-to guide
 
-Line Art Studio turns a picture into one unbroken line that never crosses itself, printed on top of a thin base. The line keeps one width all the way; dark parts of the picture appear where the line winds more tightly.
+Line Art Studio turns a photo into one unbroken line that never crosses itself, printed on top of a thin base. The line keeps one width all the way. Dark parts of the picture appear because the line winds more tightly there.
 
 1. [Install, subscribe and activate](#1-install-subscribe-and-activate)
 2. [Where the tab is](#2-where-the-tab-is)
 3. [Your first line art, step by step](#3-your-first-line-art-step-by-step)
-4. [The key settings](#4-the-key-settings)
+4. [The settings](#4-the-settings)
 5. [Printing tips for an X1 Carbon with AMS](#5-printing-tips-for-an-x1-carbon-with-ams)
-6. [Troubleshooting](#6-troubleshooting)
+6. [Projects saved with an earlier version](#6-projects-saved-with-an-earlier-version)
+7. [Troubleshooting](#7-troubleshooting)
 
-Every picture in this guide, marked OrcaSlicer 2.5.2, is a capture of a real OrcaSlicer 2.5.2 window running Line Art Studio 1.0.0.
+> Every picture in this guide is a capture of a real OrcaSlicer window, with its version in the caption. The cat is a public domain (CC0) photo by Stefan van der Walt.
 
 ## 1. Install, subscribe and activate
 
 Line Art Studio is published on Orca Cloud, OrcaSlicer's plugin catalog. It needs OrcaSlicer 2.5.0 or later.
 
-1. **Open the Plugins dialog.** In OrcaSlicer, open the main menu (the ☰ button next to File, at the top left) and choose Plugins.
+1. **Open the Plugins dialog.** In OrcaSlicer, open the main menu (the **☰** button next to **File**, at the top left) and choose **Plugins**.
 
 ![OrcaSlicer's main menu: Edit, View, Preferences, Open Speed Dial, Preset Bundle, Sync Presets, Plugins (highlighted) and Help.](orca-menu-plugins.png)
 
-*OrcaSlicer 2.5.2 · The main menu. Plugins opens the Plugins dialog.*
+*OrcaSlicer 2.5.2 · The main menu. **Plugins** opens the Plugins dialog.*
 
-2. **Find Line Art Studio on Orca Cloud and subscribe.** In the Plugins dialog, press Install plugin. It opens Orca Cloud in your browser: sign in, find Line Art Studio and press Subscribe there. Back in the Plugins dialog, press Refresh. Line Art Studio appears in the list with Subscribed in the Source column, and OrcaSlicer downloads and installs it.
+2. **Find Line Art Studio on Orca Cloud and subscribe.** In the Plugins dialog, press **Install plugin**. It opens Orca Cloud in your browser: sign in, find **Line Art Studio** and press **Subscribe** there. Back in the Plugins dialog, press **Refresh**. Line Art Studio appears in the list with **Subscribed** in the Source column, and OrcaSlicer downloads and installs it.
 
 ![The top of the Plugins dialog: a search box, the Refresh and Install plugin buttons, and the Activate, Name, Plugin Version, Source and Status columns.](orca-plugins-dialog-top.png)
 
-*OrcaSlicer 2.5.2 · The top of the Plugins dialog. Install plugin opens Orca Cloud, where the Subscribe button is; Refresh then brings the plugin into this list. The search box filters the list.*
+*OrcaSlicer 2.5.2 · The top of the Plugins dialog. **Install plugin** opens Orca Cloud, where the **Subscribe** button is. **Refresh** then brings the plugin into this list.*
 
-3. **Activate it.** In the Plugins dialog, make sure Line Art Studio is Activated. Tick its box in the Activate column. An installed plugin that is inactive adds no tab and no slicing step. The arrow before the name shows its two parts, the Line Art Studio tab (Pages) and the Line Art Studio G-code slicing step (Slicing Pipeline); keep both ticked.
-
-![The Plugins dialog filtered to Line-Art-Studio 1.0.0: ticked in the Activate column with Status Activated, and its two parts, Line Art Studio (Pages) and Line Art Studio G-code (Slicing Pipeline), both ticked.](orca-plugins-activated.png)
-
-*OrcaSlicer 2.5.2 · Line Art Studio activated, with both of its parts ticked. This copy was installed from a local file for the capture, so its source reads Local; a subscribed copy reads Subscribed.*
-
-4. **Allow the background thread, once.** The first time the plugin loads, OrcaSlicer asks whether it may create a thread. Choose Yes. The plugin computes the line in the background, so the tab stays responsive while it works. OrcaSlicer remembers the answer; you can change it later in the Plugins dialog, on the Permissions tab.
+3. **Activate it.** Tick the plugin's box in the **Activate** column. An installed plugin that is not activated adds no tab and no drawing step. The arrow before the name shows its two parts, the **Line Art Studio** tab (Pages) and the **Line Art Studio G-code** drawing step (Slicing Pipeline). Keep both ticked.
+4. **Allow the background thread, once.** The first time the plugin loads, OrcaSlicer asks whether it may create a thread. Choose **Yes**. The plugin then computes the line in the background, so the tab stays quick while it works. You can change the answer later in the Plugins dialog, on the **Permissions** tab.
 
 ![OrcaSlicer dialog titled Plugin permissions: Plugin Line-Art-Studio is requesting permission to create a thread, with Yes and No buttons.](orca-permission-prompt.png)
 
-*OrcaSlicer 2.5.2 · The one-time permission prompt. Choose Yes.*
+*OrcaSlicer 2.5.2 · The permission question. Choose **Yes**.*
 
 ## 2. Where the tab is
 
-Once activated, Line Art Studio adds its own tab to the row of tabs at the top of the OrcaSlicer window, after Prepare, Preview, Device, Project and Calibration. If the window is narrow and you have several plugin tabs, some of them move behind a menu button at the end of the row.
+Once activated, Line Art Studio adds its own tab to the row of tabs at the top of the OrcaSlicer window, after **Prepare**, **Preview**, **Device**, **Project** and **Calibration**. If the window is narrow and you have several plugin tabs, some of them move behind a menu button at the end of the row.
 
-![OrcaSlicer tab row: Prepare, Preview, Device, Project, Calibration and Line Art Studio.](orca-tab-strip.png)
+![The empty Line Art Studio tab](orca-tab-empty.png)
 
-*OrcaSlicer 2.5.2 · The Line Art Studio tab in OrcaSlicer's tab row.*
-
-![The Line Art Studio tab open in OrcaSlicer before a picture is chosen: settings on the left, an empty Picture card with Choose a picture, an empty printed-line area, and the Before you slice list on the right.](orca-tab-empty.png)
-
-*OrcaSlicer 2.5.2 · The Line Art Studio tab open in OrcaSlicer, before a picture is chosen.*
+*OrcaSlicer 2.5.3 · The Line Art Studio tab before a photo is chosen.*
 
 ## 3. Your first line art, step by step
 
-This walk-through makes a 150 mm square portrait in two filaments: a white base and a black line, on a Bambu Lab X1 Carbon with a 0.4 mm nozzle.
+This walk-through makes a 150 mm square in two filaments, on a Bambu Lab X1 Carbon with a 0.4 mm nozzle.
 
-1. **Choose a picture.** Open the Line Art Studio tab and press Choose a picture. In the Picture card, drag the picture to move it and scroll to zoom, or type values in Zoom, Left / right and Up / down. After a few seconds, or up to a minute for a detailed picture, The printed line shows the line that will be printed, with its length, print time, number of points and peak flow underneath.
+1. **Load two filaments.** In Prepare, have two filaments that contrast in the filament list, such as cream and black. Save your process preset if it has unsaved changes.
+2. **Choose a photo.** Open the Line Art Studio tab and choose a photo, drop one, or paste one. Drag the picture to move it and zoom until the crop is right. The small picture shows the print from across the room.
 
-![The Line Art Studio tab in OrcaSlicer with a drawn portrait in the Picture card and its single-line version in The printed line card: 10.0 m, 4 min, 11,514 points, peak flow 3.4 mm³/s.](orca-tab-line.png)
+![The tab with a cat drawn in the One path style](orca-tab-one-path.png)
 
-*OrcaSlicer 2.5.2 · The tab with the guide's drawn test portrait: the picture, the printed line next to it, and the Before you slice list on the right.*
+*OrcaSlicer 2.5.3 · A photo of a cat in the **One path** style, with Contrast at 2. The tiles below show the same photo in all three styles.*
 
-2. **Pick the frame and size.** In Frame, size and layers, choose a frame: square, circle, rectangle, oval, rounded rectangle or hexagon. The picture is cropped to that shape and the line stays inside it. Square, circle and hexagon take one Art size; rectangle, oval and rounded rectangle take a Width and a Height. Each side must be at least 60 mm; faces need about 150 mm.
+3. **Read the note at the top right.** It says whether the photo will read as a line picture, and what to change if not. *Too much fine detail* means get closer to the face or print larger. *Too even* means light and dark are close together: raise **Contrast**.
+4. **Pick a style.** The three tiles show your own photo in each style. **One path** wanders like a pen that never lifts and is best for faces. **Pulse** runs in rows that shake faster in the dark, like a sound wave. **Maze** folds finer in the dark and carries the most detail.
 
-![The same tab with the circle frame selected: the picture and the line are both cropped to a circle.](orca-tab-circle.png)
+![The same photo in the Pulse style](orca-tab-pulse.png)
 
-*OrcaSlicer 2.5.2 · The circle frame chosen.*
+*OrcaSlicer 2.5.3 · The same photo in the **Pulse** style.*
 
-3. **Choose the filaments.** In Filaments, set Base to your light filament and Line to your dark one. The lists show the filaments of the current project, so add the second filament in OrcaSlicer's filament list first if it is missing. Check that Layer height and Nozzle match your process and printer presets.
-4. **Save the job and add the base to the plate.** Press Save job and add base to plate. The tab saves the job and puts a base of the chosen shape on the plate, with each part already assigned to its filament. The first time, OrcaSlicer asks whether the plugin may read your picture file, then whether it may use the Python `open` event; choose Yes to both. OrcaSlicer then switches to the Prepare tab to show the base. Back in the Line Art Studio tab, the message above the button reads Saved. The base is being added to the plate; slice it when it appears. and the save and plate items in Before you slice are green.
+![The same photo in the Maze style](orca-tab-maze.png)
 
-![The tab after saving: every item in Before you slice is checked and the save message is shown above the button.](orca-tab-saved.png)
+*OrcaSlicer 2.5.3 · The same photo in the **Maze** style.*
 
-*OrcaSlicer 2.5.2 · The tab after saving, with the slicing step from step 5 already selected: every check in Before you slice has passed.*
+5. **Check the filaments, the shape and the size.** Under **Filaments**, the colors on the page are those of your project. **Swap base and line** turns them round. Under **Shape and size**, pick one of six shapes and a size. Faces come out best at about 150 mm. **Hold to see photo** compares the line with the photo, and **Watch it draw** follows the nozzle.
+6. **Press Add to plate.** The base comes in, and the tab switches on the drawing step and the prime tower in your process preset. The first time, OrcaSlicer asks whether the plugin may read the base file it just made, then whether it may use the Python open event. Choose **Yes** to both. OrcaSlicer puts the base in the middle of the bed, so press **Arrange** in Prepare if it lands on another model.
 
-![OrcaSlicer Prepare tab with a Bambu Lab X1 Carbon, two PLA Basic filaments, and the square Line Art Studio base on a SuperTack plate next to the prime tower.](orca-prepare-base.png)
+![The base on the plate in Prepare](orca-prepare-base.png)
 
-*OrcaSlicer 2.5.2 · The Prepare tab with the 150 mm square base on the plate. The top of the base is the line's layer, in filament 2.*
+*OrcaSlicer 2.5.3 · The base on the plate after **Add to plate**. The line isn't shown here; it appears in the preview.*
 
-5. **Select the slicing step (once).** The picture is drawn when you slice. In the Prepare tab's process settings, open Others, find Slicing Pipeline Plugin, press Add plugin and choose Line Art Studio G-code. Save the process preset to keep it. Prints that are not the Line Art Studio base are left as they are, so the setting can stay on.
+7. **Slice.** Press **Slice plate** in Prepare. The drawing step replaces the top of the base with the line, and the tab's list shows **Sliced, with the line in it**.
+8. **Check the preview, then print.** On a Bambu Lab printer the Preview tab shows the line on the base. On other printers OrcaSlicer runs the drawing step at export: the preview shows a plain base, and the line is in the exported file.
 
-![OrcaSlicer dialog Select slicing-pipeline Plugin with Line Art Studio G-code - Line-Art-Studio chosen in the list, and OK and Cancel buttons.](orca-plugin-picker.png)
+![The sliced plate in Preview](orca-preview-line.png)
 
-*OrcaSlicer 2.5.2 · Add plugin opens this list. Choose Line Art Studio G-code and press OK.*
+*OrcaSlicer 2.5.3 · The sliced plate in **Preview**, with the line on the base.*
 
-![The process settings' Others page: Slicing Pipeline Plugin with the Add plugin button and Line Art Studio G-code listed under it.](orca-process-others.png)
+To change the picture afterwards, change it in the tab, press **Update drawing** and slice again. If the shape, the size or the colors changed, delete the old base in Prepare first. The tab says so when it is needed.
 
-*OrcaSlicer 2.5.2 · The process preset's Others page with the slicing step added. The orange arrow marks the unsaved change; save the preset with the disk icon next to its name.*
+## 4. The settings
 
-6. **Slice.** Press Slice plate. The slicing step finds the top layers of the base and replaces them with the line. Back in the Line Art Studio tab, press Check last slice: the Last slice card reports what the step did, for example Replaced the top 1 layer(s) with a 10.0 m line from Z1, 4 min.
-7. **Check the preview, then print.** On a Bambu Lab printer the Preview tab shows the line on the top layer. Then print as usual with Print plate.
-
-![OrcaSlicer Preview tab: the square base seen from above with the portrait drawn as one dense black line on the top layer, the G-code list showing LINE_ART_STUDIO_END.](orca-preview-line.png)
-
-*OrcaSlicer 2.5.2 · The Preview tab with this job's finished G-code: the line on the top layer, ending at the plugin's `LINE_ART_STUDIO_END` marker.*
-
-## 4. The key settings
-
-Version 1.0.0 has one style, TSP line: one line that never crosses itself, whose tone comes from how tightly it packs. Changing a setting that affects the line recomputes it after a short pause.
+The line is drawn again a moment after each change.
 
 | Setting | What it does | Default and range |
 |---|---|---|
-| Art size (Width, Height) | The size of the art on the plate. Faces need about 150 mm; below 100 mm only bold shapes read well. | 150 mm; at least 60 mm per side |
-| Frame | Square, circle, rectangle, oval, rounded rectangle or hexagon. The picture, the line and the base all follow it. | Square |
-| Layer height, Nozzle | Must match the process and printer presets, or the slice stops with a message. The Before you slice list checks this for you. | Taken from your presets |
-| Base layers | How thick the base is, in layers. The bar under the fields shows base, line and total height. | 4 |
-| Line layers | How many layers the line is stacked. More layers give a raised line. | 1; 1 to 10 |
-| Line width | The width of the printed line. Changing the nozzle sets it to 1.05 times the nozzle. | 0.42 mm on a 0.4 mm nozzle; 0.5 to 1.5 times the nozzle |
-| Detail spacing | How close two points of the line may be, as a multiple of the line width. Lower values give more detail and a longer line. | 1.3; 1.3 to 4.0 |
-| Print speed | The speed of the line. If your filament's volumetric limit is lower, the tab says *The filament's flow limit holds the speed at ... mm/s.* | 40 mm/s |
-| Automatic tone | Stretches the picture across its light-to-dark range and sharpens it. Leave it on for most photos. | On |
-| Contrast | Spreads the tones apart around mid-gray. Raise it for a flat or pale picture. | 1.25; 0.1 to 4.0 |
-| Gamma | Above 1 darkens the middle tones (more line); below 1 lightens them. | 1.0; 0.1 to 4.0 |
-| Light line on a dark base | For a light line filament on a dark base: the picture is drawn as a negative so it still reads the right way round. | Off |
-| Filaments: Base, Line | Which project filament prints the base and which prints the line. Different filaments give a filament change at the first line layer. | Filament 1 for both |
-| Color change | Shown only when Base and Line are the same filament. Pause first pauses the print before the line so you can swap the filament by hand; None prints straight on. | Pause first |
+| Base, Line | Which filament of the project prints the base and which prints the line. | The project's filaments |
+| Same filament for both | Shown when Base and Line are one filament. **Pause to change it** stops the print before the line, so you can swap the filament by hand. | Pause to change it |
+| Shape | Square, Circle, Hexagon, Rectangle, Rounded rectangle or Oval. The picture is cropped to it and the line stays inside. | Square |
+| Size, or Width and Height | The size of the art on the plate. Below 100 mm only bold shapes read well. | 150 mm; at least 60 mm per side |
+| Contrast | Spreads light and dark apart. Raise it for a flat or pale photo. | 1.25 |
+| Darkness | Above 1 gives the middle tones more line, below 1 less. | 1.0 |
+| Draw the light parts instead of the dark ones | For a light line on a dark base, so the picture does not come out as a negative. | Set from your two filaments |
+| Even out the light and sharpen | Stretches the photo across its light-to-dark range. Leave it on for most photos. | On |
+| Line width | The width of the printed line. | 0.42 mm on a 0.4 mm nozzle |
+| Detail spacing | How close the line may come to itself, as a multiple of its width. Lower gives more detail and a longer line. | 1.3; 1.3 to 4 |
+| Base layers | How thick the base is. | 4 |
+| Line layers | How many layers the line is stacked. More give a raised line. | 1; 1 to 10 |
+| Print speed | The speed of the line. The filament's own flow limit can hold it lower. | 40 mm/s |
 
-![The left column of the tab: Style, Filaments, Frame, size and layers, and the Tone card.](orca-settings-frame-tone.png)
+The nozzle and the layer height come from your presets.
 
-*OrcaSlicer 2.5.2 · Filaments, frame, size, layers and the start of the tone card.*
+![The side panel with Fine settings open](orca-tab-fine-settings.png)
 
-![The left column with the Line width, detail and speed card opened: Line width 0.42 mm, Detail spacing 1.3, Print speed 40 mm/s.](orca-settings-detail.png)
+*OrcaSlicer 2.5.3 · The side panel with **Fine settings** open.*
 
-*OrcaSlicer 2.5.2 · The folded Line width, detail and speed card, opened.*
+**Test prints:** **Make the 13 drafts** prints your photo as 13 small numbered drafts on two plates, with every style and shape. It needs an empty project, two filaments and a bed of at least 256 mm.
 
 ## 5. Printing tips for an X1 Carbon with AMS
 
-These tips assume a Bambu Lab X1 Carbon with AMS, a Cool Plate SuperTack and the prime tower on.
+These tips assume a Bambu Lab X1 Carbon with AMS and a Cool Plate SuperTack.
 
-- **Use two filaments.** Load the base filament (for example white PLA) and the line filament (for example black PLA) in the AMS, add both to the project, and choose them as Base and Line. The AMS changes filament once, at the first line layer.
-- **Pick a strong color contrast.** The densest areas are only about half covered by the line, so dark areas read as dense texture, not solid black. White and black work best; similar colors wash the picture out.
-- **Go big for faces.** About 150 mm reads well for a face. Below 100 mm only bold shapes come through.
-- **Keep the prime tower on.** It primes the line filament after the change, so the line starts cleanly. Leave room for it; the base must stay inside the printable area.
-- **Use the Cool Plate SuperTack plate type** in OrcaSlicer when that is the plate on the printer, so the bed temperature matches.
-- **Trust the preview.** On a Bambu Lab printer the Preview tab shows the finished line, as in the picture above. If it shows a plain top layer, see [Troubleshooting](#6-troubleshooting).
+- **Pick a strong contrast.** In the darkest areas the line covers about half of the surface, so dark areas read as dense texture, not solid black. White and black work best. Similar colors wash the picture out.
+- **Go big for faces.** About 150 mm reads well for a face. Look at the print from a step back.
+- **Keep the prime tower on.** It cleans the nozzle at the color change, so the line starts in its own color. The tab switches it on for you.
+- **Set the bed type** in OrcaSlicer to the plate that is on the printer, so the bed temperature matches.
+- **Give the line its own filament** when other models share the plate.
 
-## 6. Troubleshooting
+## 6. Projects saved with an earlier version
 
-Slice results appear in the tab's Last slice card (press Check last slice). The messages below are the plugin's own wording.
+A project file holds the base, not the drawing. Version 1.0.0 also kept only the last drawing you saved. So a project from 1.0.0 may need its photo once more:
 
-**The slice says it is not the Line Art Studio base**
+1. **Open the project.** OrcaSlicer may say that the Line Art Studio plugin is missing, because the project names the old version.
+2. **Open the Line Art Studio tab.** This renews the entry in the project, and the message goes away.
+3. **Slice and check the preview.** If it shows the right line, there is nothing more to do.
+4. **If the slice stops, or the preview shows another picture,** delete the base in Prepare, add the photo again in the tab, set the size and the style, and press **Add to plate**. Then slice again and save the project.
 
-Not the Line Art Studio base: top layer is ... x ... mm, expected ... x ... mm. G-code left as it is. or Not the Line Art Studio base: the top layer does not have the shape of the expected ... mm base. G-code left as it is. The base on the plate no longer matches the saved job: the size or frame changed after the base was added, or the base was rotated or scaled on the plate. Delete the base from the plate and press Save job and add base to plate again. When the tab itself notices this it says Saved, but the base on the plate has the old size or shape. Delete it from the plate and press the button again.
+When the drawing is not there, the slice stops with *The base would print blank.* and the print button stays gray, so nothing blank is printed. From 2.0.0 on, each project finds its own drawing again on the computer that made it. On another computer, add the photo again.
 
-**Layer height or nozzle mismatch**
+## 7. Troubleshooting
 
-Line Art Studio: The job uses a 0.2 mm layer height but this slice uses 0.16 mm. Change the process preset's layer height, or the job's, and slice again. Line Art Studio: The job is for a 0.4 mm nozzle but the printer preset uses 0.6 mm. Make the tab's Layer height and Nozzle match your presets, save the job again and slice.
+**The slice stops with "The base would print blank."**
 
-**The wrong filament is on the line layer**
+The project has a Line Art Studio base, but the drawing for it is not on this computer. Delete the base in Prepare, add your photo in the tab, press **Add to plate** and slice again. See [Projects saved with an earlier version](#6-projects-saved-with-an-earlier-version).
 
-Line Art Studio: The art layers use filament 1, but the job asks for filament 2. Delete the base from the plate, press the save button again, and slice. The base's parts were reassigned on the plate, or the filament list changed. Follow the message. If the tab says This project has 1 filament(s). Add more in the filament list first., add the second filament to the project.
+**OrcaSlicer says the Line Art Studio plugin is missing**
+
+The project was saved with another version of the plugin. Make sure the plugin is activated in the Plugins dialog, then open the Line Art Studio tab. If the message stays, check that **Line Art Studio G-code** is ticked under the plugin's name.
+
+**The tab says "The drawing step is off, so the plate would print blank."**
+
+Another process preset was loaded after the base went in. Press **Switch on** next to the message. By hand, the setting is **Slicing Pipeline Plugin** in the process settings, under **Others**. Prints that are not from this plugin stay as they are, so it can stay on.
+
+![The process settings' Others page: Slicing Pipeline Plugin with the Add plugin button and Line Art Studio G-code listed under it.](orca-process-others.png)
+
+*OrcaSlicer 2.5.2 · The drawing step on the process preset's **Others** page.*
+
+**The slice says Label objects is off**
+
+The drawing step finds the base by the names that this setting writes. Turn on **Label objects** in the process settings, under **Others**, and slice again. The tab also offers to switch it on.
+
+**The base on the plate has another size, shape or color**
+
+The shape, the size or the filaments were changed after the base went in. Delete the base in Prepare, then press the button again.
+
+**The slice names a different layer height, nozzle or filament**
+
+A preset or the base's filaments changed after the drawing was made. Open the tab again, delete the base in Prepare, press **Add to plate** and slice.
 
 **The line is not in the preview**
 
-Check these in order: the slicing step Line Art Studio G-code is selected in the process preset (the tab's list shows Select the slicing step if not); the job was saved after your last change (Save the job in the list; the slice uses the last saved job, not what is on the page); and the Last slice card does not say No saved job; G-code left as it is. On printers other than Bambu Lab, the slicer preview shows the plain base; the line is still in the exported file.
+On a Bambu Lab printer, make sure you sliced after the last press of the button. On other printers the preview shows a plain base, and the line is in the exported file.
 
-**The picture is too light**
+**The picture is too light to draw**
 
-The picture is too light to draw. Raise the contrast, or turn Invert off. Turn on Automatic tone, raise Contrast, or set Gamma above 1. If Light line on a dark base is on but your line filament is the dark one, turn it off; the list shows Turn off Light line on a dark base in that case.
+Raise **Contrast** or **Darkness**, keep **Even out the light and sharpen** on, and check **Draw the light parts instead of the dark ones**.
 
 **You answered No to the thread permission**
 
-The plugin still works: it computes the line without a background thread instead. It is slower in use, because OrcaSlicer waits while each line is computed. To allow it later, open the Plugins dialog, select Line Art Studio and turn on Threading on the Permissions tab.
+The plugin still works, but OrcaSlicer waits while each line is computed. To allow it, open the Plugins dialog, select Line Art Studio and turn on threading on the **Permissions** tab.
 
-Line Art Studio 1.0.0 for OrcaSlicer 2.5. Free and open source, GPL-3.0-or-later. Source: [github.com/barismert98/orcaslicer-line-art-studio](https://github.com/barismert98/orcaslicer-line-art-studio).
+---
+
+Line Art Studio 2.0.0 for OrcaSlicer 2.5. Free and open source, GPL-3.0-or-later. Source: [github.com/barismert98/orcaslicer-line-art-studio](https://github.com/barismert98/orcaslicer-line-art-studio).

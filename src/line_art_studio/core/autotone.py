@@ -4,6 +4,7 @@ from __future__ import annotations
 from itertools import accumulate
 
 from .image import GrayImage
+from .subject import subject_levels
 
 OUTLIER_SHARE = 0.01  # of the pixels at each end, so a few specks cannot set the range
 MIN_LEVEL_RANGE = 16  # a narrower range is a flat picture, and stretching would only amplify noise
@@ -14,11 +15,12 @@ BLUR_PASSES = 3  # three box blurs are close to a Gaussian
 
 
 def _level_range(image: GrayImage) -> tuple:
-    """The darkest and lightest levels left once the outliers at each end are set aside."""
+    """The darkest and lightest levels of the subject once the outliers at each end are set aside."""
+    levels = subject_levels(image.data, image.width, image.height)
     counts = [0] * (FULL_LEVEL + 1)
-    for value in image.data:
+    for value in levels:
         counts[value] += 1
-    allowance = len(image.data) * OUTLIER_SHARE
+    allowance = len(levels) * OUTLIER_SHARE
     low = next(level for level, total in enumerate(accumulate(counts)) if total > allowance)
     high = FULL_LEVEL - next(level for level, total in enumerate(accumulate(reversed(counts))) if total > allowance)
     return low, high

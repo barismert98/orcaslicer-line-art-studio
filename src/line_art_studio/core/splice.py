@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from . import shapes
 from .art import Machine
-from .gcode import START_MARK
+from .gcode import BAMBU_TAGS, COMMON_TAGS, START_MARK, Z_FEED
 
 _LAYER_MARKS = ("; CHANGE_LAYER", ";LAYER_CHANGE")
 _FEATURE_RE = re.compile(r"^(?:; FEATURE: |;TYPE:)(.+?)\s*$")
@@ -17,10 +18,42 @@ _WORD_RE = re.compile(r"([A-Z])([-+]?[0-9]*\.?[0-9]+)")
 _SIZE_TOLERANCE = 1.5
 _OBJECT_MARKS = ("; printing object", "EXCLUDE_OBJECT_START")
 _DIAGONAL_TOLERANCE = 2.5  # mm: wall centerlines round the corners off a little
+# Bambu G-code wraps each object's moves on a layer in a numbered block, and names the object inside it:
+# "; start printing object, unique label id: N", then the moves, "; stop printing object <name> id:K copy C",
+# the slicer's own retraction and wipe, and "; stop printing object, unique label id: N".
+_LABEL_START_RE = re.compile(r"^; start printing object, unique label id: (\d+)")
+_LABEL_STOP = "; stop printing object, unique label id:"
+_NAMED_RE = re.compile(r"^; (?:stop )?printing object (.+) id:\d+ copy \d+\s*$")
+_NAMED_STOP = "; stop printing object "
+_SKIP_GUARD = "M624"  # the printer's skip-object guard opens the block; it stays, so skipping an object still works
+_COMMENT_START_RE = re.compile(r"^; printing object (?P<name>.+) (?P<copy>id:\d+ copy \d+)\s*$")
+_EXCLUDE_START_RE = re.compile(r"^EXCLUDE_OBJECT_START NAME=(\S+)")
+_EXCLUDE_STOP = "EXCLUDE_OBJECT_END"
+_SKIP_START_RE = re.compile(r"^(?:EXCLUDE_OBJECT_START|M486 S\d)")
 
 
 class NotPlaceholder(Exception):
     """This G-code is not the placeholder base of the saved job."""
+
+
+@dataclass(frozen=True)
+class _Span:
+    """The lines of one named object on one layer: `first` is replaced, `end` is kept."""
+
+    name: str
+    label: str  # the slicer's own number for this copy of the object
+    layer: int  # where the layer's announcement stands
+    first: int
+    end: int
+
+
+@dataclass(frozen=True)
+class ObjectBlock:
+    """One named object's moves on one layer; `top` describes them as the single-base splice does."""
+
+    name: str
+    top: "TopLayer"
+    debt_end: float  # how far the slicer has the filament retracted where the block ends
 
 
 @dataclass(frozen=True)
@@ -71,6 +104,82 @@ def _arc_points(x0: float, y0: float, words: dict, clockwise: bool) -> list:
     return [(cx + radius * math.cos(start + sweep * i / count), cy + radius * math.sin(start + sweep * i / count)) for i in range(1, count + 1)]
 
 
+class _Extruder:
+    """The extruder as the file drives it, one line at a time."""
+
+    def __init__(self) -> None:
+        self.relative = True
+        self.tool = 0
+        self.e_abs = 0.0  # the value the file's own counter holds
+        self.position = self.high = 0.0  # filament position independent of G92
+        self.x = self.y = 0.0
+
+    @property
+    def debt(self) -> float:
+        """How far the filament is retracted now."""
+        return self.high - self.position
+
+    def step(self, line: str) -> list:
+        """Follows one line; returns the points an extruding XY move passes through."""
+        code = line.split(";", 1)[0].strip()
+        if not code:
+            return []
+        head = code.split(None, 1)[0]
+        points = []
+        if head == "M82":
+            self.relative = False
+        elif head == "M83":
+            self.relative = True
+        elif head[0] == "T" and head[1:].isdigit() and int(head[1:]) < 64:  # T255, T1000 are not tools
+            self.tool = int(head[1:])
+        elif head == "G92":
+            words = _words(code)
+            if "E" in words:
+                self.e_abs = words["E"]
+        elif head in ("G0", "G1", "G2", "G3"):
+            words = _words(code)
+            nx, ny = words.get("X", self.x), words.get("Y", self.y)
+            delta = 0.0
+            if "E" in words:
+                delta = words["E"] if self.relative else words["E"] - self.e_abs
+                self.e_abs = self.e_abs + delta if self.relative else words["E"]
+                self.position += delta
+                self.high = max(self.high, self.position)
+            if delta > 0 and ("X" in words or "Y" in words):
+                points = _arc_points(self.x, self.y, words, head == "G2") if head in ("G2", "G3") else [(nx, ny)]
+                if head == "G1":
+                    points.append((self.x, self.y))
+            self.x, self.y = nx, ny
+        return points
+
+
+class _Bounds:
+    """Extents of extruded points, along both axes and both diagonals, for the base check."""
+
+    def __init__(self) -> None:
+        self.minx = self.miny = self.min_sum = self.min_diff = math.inf
+        self.maxx = self.maxy = self.max_sum = self.max_diff = -math.inf
+
+    @property
+    def empty(self) -> bool:
+        return self.minx is math.inf
+
+    def add(self, points: list) -> None:
+        for px, py in points:
+            self.minx, self.maxx = min(self.minx, px), max(self.maxx, px)
+            self.miny, self.maxy = min(self.miny, py), max(self.maxy, py)
+            self.min_sum, self.max_sum = min(self.min_sum, px + py), max(self.max_sum, px + py)
+            self.min_diff, self.max_diff = min(self.min_diff, px - py), max(self.max_diff, px - py)
+
+    def top_layer(self, **values) -> "TopLayer":
+        return TopLayer(
+            center=((self.minx + self.maxx) / 2, (self.miny + self.maxy) / 2),
+            size=(self.maxx - self.minx, self.maxy - self.miny),
+            diagonal=max(self.max_sum - self.min_sum, self.max_diff - self.min_diff) / math.sqrt(2),
+            **values,
+        )
+
+
 def _first_object_feature(lines: list, layer: int) -> int | None:
     for i in range(layer + 1, len(lines)):
         match = _FEATURE_RE.match(lines[i])
@@ -115,83 +224,186 @@ def locate(lines: list, count: int = 1) -> TopLayer:
     if region_start is None or region_end is None:
         raise NotPlaceholder("the top layer has no object extrusions")
 
-    relative = True
-    tool = 0
-    e_abs = 0.0        # the value the file's own counter holds
-    pos = high = 0.0   # filament position independent of G92
-    x = y = 0.0
-    minx = miny = math.inf
-    maxx = maxy = -math.inf
-    min_sum = min_diff = math.inf
-    max_sum = max_diff = -math.inf
+    walker = _Extruder()
+    bounds = _Bounds()
     debt_start = 0.0
     e_end = 0.0
 
     for i, line in enumerate(lines):
         if i == region_start:
-            debt_start = high - pos
+            debt_start = walker.debt
         if i == region_end:
-            e_end = e_abs
+            e_end = walker.e_abs
             break
-        code = line.split(";", 1)[0].strip()
-        if not code:
-            continue
-        head = code.split(None, 1)[0]
-        if head == "M82":
-            relative = False
-        elif head == "M83":
-            relative = True
-        elif head[0] == "T" and head[1:].isdigit() and int(head[1:]) < 64:  # T255, T1000 are not tools
-            tool = int(head[1:])
-        elif head == "G92":
-            words = _words(code)
-            if "E" in words:
-                e_abs = words["E"]
-        elif head in ("G0", "G1", "G2", "G3"):
-            words = _words(code)
-            nx, ny = words.get("X", x), words.get("Y", y)
-            delta = 0.0
-            if "E" in words:
-                delta = words["E"] if relative else words["E"] - e_abs
-                e_abs = e_abs + delta if relative else words["E"]
-                pos += delta
-                high = max(high, pos)
-            if i > top_start and delta > 0 and ("X" in words or "Y" in words):
-                points = _arc_points(x, y, words, head == "G2") if head in ("G2", "G3") else [(nx, ny)]
-                if head == "G1":
-                    points.append((x, y))
-                for px, py in points:
-                    minx, maxx = min(minx, px), max(maxx, px)
-                    miny, maxy = min(miny, py), max(maxy, py)
-                    min_sum, max_sum = min(min_sum, px + py), max(max_sum, px + py)
-                    min_diff, max_diff = min(min_diff, px - py), max(max_diff, px - py)
-            x, y = nx, ny
+        points = walker.step(line)
+        if i > top_start:
+            bounds.add(points)
 
-    if minx is math.inf:
+    if bounds.empty:
         raise NotPlaceholder("the top layer has no extrusion moves")
-    return TopLayer(
+    return bounds.top_layer(
         z=z,
         height=height,
         region_start=region_start,
         region_end=region_end,
-        center=((minx + maxx) / 2, (miny + maxy) / 2),
-        size=(maxx - minx, maxy - miny),
-        diagonal=max(max_sum - min_sum, max_diff - min_diff) / math.sqrt(2),
         upper=tuple(upper),
-        relative_e=relative,
-        tool=tool,
+        relative_e=walker.relative,
+        tool=walker.tool,
         debt_start=max(0.0, debt_start),
         e_end=e_end,
     )
+
+
+def object_names(lines: list) -> set:
+    """Every object the print names, on any layer."""
+    names = set()
+    for line in lines:
+        match = _NAMED_RE.match(line)
+        if match:
+            names.add(match.group(1))
+    return names
+
+
+def _openings(lines: list, start: int, pattern: re.Pattern) -> Iterator[tuple]:
+    """(line, its layer's change mark, match) for every line from `start` on that opens an object's block."""
+    layer = None
+    for i in range(start, len(lines)):
+        if lines[i].startswith(_LAYER_MARKS):
+            layer = i
+        opening = pattern.match(lines[i])
+        if opening and layer is not None:
+            yield i, layer, opening
+
+
+def _numbered_spans(lines: list, start: int) -> list:
+    """Blocks as a Bambu printer gets them: a numbered label, with the object's name in a comment."""
+    spans = []
+    for i, layer, label in _openings(lines, start, _LABEL_START_RE):
+        first = i + 1
+        if first < len(lines) and lines[first].startswith(_SKIP_GUARD):
+            first += 1
+        for end in range(first, len(lines)):
+            if lines[end].startswith(_LABEL_STOP):
+                break  # a block without its object's name is not one this step can match
+            match = _NAMED_RE.match(lines[end])
+            if lines[end].startswith(_NAMED_STOP) and match:
+                spans.append(_Span(match.group(1), label.group(1), layer, first, end))
+                break
+    return spans
+
+
+def _commented_spans(lines: list, start: int) -> list:
+    """Blocks as any other printer gets them with Label objects on: between two comments with the object's name.
+
+    The printer's own skip-object command, where there is one, comes after the first comment and stays."""
+    spans = []
+    for i, layer, name in _openings(lines, start, _COMMENT_START_RE):
+        first = i + 1
+        for end in range(first, len(lines)):
+            if _SKIP_START_RE.match(lines[end]):
+                first = end + 1
+            elif lines[end].startswith(_NAMED_STOP):
+                spans.append(_Span(name.group("name"), name.group("copy"), layer, first, end))
+                break
+    return spans
+
+
+def _excluded_spans(lines: list, start: int) -> list:
+    """Blocks as Klipper gets them with Exclude objects on and Label objects off."""
+    spans = []
+    for i, layer, name in _openings(lines, start, _EXCLUDE_START_RE):
+        end = next((end for end in range(i + 1, len(lines)) if lines[end].startswith(_EXCLUDE_STOP)), None)
+        if end is not None:
+            spans.append(_Span(name.group(1), name.group(1), layer, i + 1, end))
+    return spans
+
+
+def _named_spans(lines: list, start: int = 0) -> list:
+    """Every named object block from `start` on, in file order, whichever way this print labels its objects."""
+    return _numbered_spans(lines, start) or _commented_spans(lines, start) or _excluded_spans(lines, start)
+
+
+def _measure(lines: list, spans: list) -> list:
+    """Walks the file once and describes the moves of each span, given in file order; None where one extrudes nothing."""
+    walker = _Extruder()
+    blocks = []
+    cursor = 0
+    for span in spans:
+        name, first, end = span.name, span.first, span.end
+        z, height = _layer_values(lines, span.layer)
+        for line in lines[cursor:first]:
+            walker.step(line)
+        debt_start, tool, relative = walker.debt, walker.tool, walker.relative
+        bounds = _Bounds()
+        for line in lines[first:end]:
+            bounds.add(walker.step(line))
+        cursor = end
+        if bounds.empty:
+            blocks.append(None)
+            continue
+        if walker.tool != tool or walker.relative != relative:
+            raise NotPlaceholder(f"{name} changes filament or extrusion mode inside one layer")
+        top = bounds.top_layer(
+            z=z, height=height, region_start=first, region_end=end, upper=(), relative_e=relative,
+            tool=tool, debt_start=max(0.0, debt_start), e_end=walker.e_abs,
+        )
+        blocks.append(ObjectBlock(name, top, max(0.0, walker.debt)))
+    return blocks
+
+
+def object_blocks(lines: list) -> list:
+    """The named object blocks of the print's last layer, each measured on its own, in file order."""
+    marks = [i for i, l in enumerate(lines) if l.startswith(_LAYER_MARKS)]
+    if not marks:
+        return []
+    return [block for block in _measure(lines, _named_spans(lines, marks[-1])) if block]
+
+
+def shares_the_plate(lines: list, name: str) -> bool:
+    """Whether `name` prints beside other objects, or copies of itself, in named blocks that can be told apart."""
+    spans = _named_spans(lines)
+    return any(name in span.name for span in spans) and len({span.label for span in spans}) > 1
+
+
+def own_layers(lines: list, name: str, count: int) -> list:
+    """For every copy of the object `name`: its own last `count` layers, lowest first.
+
+    Other objects may be taller, so these need not be the last layers of the print."""
+    copies = {}
+    for span in _named_spans(lines):
+        if name in span.name:
+            copies.setdefault(span.label, []).append(span)
+    chosen = []
+    for spans in copies.values():
+        if len(spans) <= count:
+            raise NotPlaceholder(f"the base has too few layers for {count} art layers")
+        if len({span.layer for span in spans}) < len(spans):
+            raise NotPlaceholder("the base is printed in more than one go on a layer")
+        chosen += spans[-count:]
+    chosen.sort(key=lambda span: span.first)
+    layers = {label: [] for label in copies}
+    for span, block in zip(chosen, _measure(lines, chosen)):
+        if block is None:
+            raise NotPlaceholder("the top layer has no extrusion moves")
+        layers[span.label].append(block)
+    for blocks in layers.values():
+        if any(abs(block.top.height - blocks[0].top.height) > 0.001 for block in blocks):
+            raise NotPlaceholder("the art layers do not share one layer height")
+    return list(layers.values())
 
 
 def is_done(text: str) -> bool:
     return START_MARK in text
 
 
+def object_lines(lines: list) -> list:
+    """The lines that name the printed objects."""
+    return [line for line in lines if line.startswith(_OBJECT_MARKS)]
+
+
 def check_own_object(lines: list, name: str) -> None:
     """Other plugins of this family can be selected too, and may use a base of the same size."""
-    if not any(line.startswith(_OBJECT_MARKS) and name in line for line in lines):
+    if not any(name in line for line in object_lines(lines)):
         raise NotPlaceholder(f"no object named {name} in this print")
 
 
@@ -212,5 +424,45 @@ def check_bed(top: TopLayer, extents: tuple, machine: Machine) -> None:
         raise ValueError("The base reaches outside the printable area.")
 
 
+def standing_tags(lines: list, end: int) -> list:
+    """The feature and width the slicer last announced before `end`. It repeats neither until they change,
+    so its preview would otherwise show the moves after the art with the art's own."""
+    standing = []
+    for prefixes in zip((BAMBU_TAGS.feature, BAMBU_TAGS.width), (COMMON_TAGS.feature, COMMON_TAGS.width)):
+        last = next((lines[i] for i in range(end - 1, -1, -1) if lines[i].startswith(prefixes)), None)
+        if last is not None:
+            standing.append(last)
+    return standing
+
+
 def replace(lines: list, top: TopLayer, block: list) -> list:
-    return lines[: top.region_start] + block + lines[top.region_end :]
+    return lines[: top.region_start] + block + standing_tags(lines, top.region_end) + lines[top.region_end :]
+
+
+def _unlowered_extrusion(lines: list, start: int) -> int | None:
+    """The first line from `start` that pushes filament before any move sets the nozzle's height."""
+    for i in range(start, len(lines)):
+        code = lines[i].split(";", 1)[0].strip()
+        if not code.startswith(("G0", "G1", "G2", "G3")):
+            continue
+        words = _words(code)
+        if "Z" in words:
+            return None
+        if words.get("E", 0.0) > 0:
+            return i
+    return None
+
+
+def replace_blocks(lines: list, blocks: list) -> list:
+    """Puts each art block in place of its object's own, given as (TopLayer, art lines).
+
+    An art block ends with the nozzle raised. A preset without a lift moves on to the next object without setting
+    the height, so the nozzle is lowered there: over the next object, where it cannot mark the picture."""
+    lines = list(lines)
+    for top, block in sorted(blocks, key=lambda item: item[0].region_start, reverse=True):
+        after = _unlowered_extrusion(lines, top.region_end)
+        if after is not None:
+            lines.insert(after, f"G1 Z{top.z:g} F{Z_FEED}")
+        # Back to front, so earlier positions stay valid.
+        lines[top.region_start : top.region_end] = block + standing_tags(lines, top.region_end)
+    return lines

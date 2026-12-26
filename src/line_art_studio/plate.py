@@ -7,7 +7,9 @@ caller must fall back to telling the user where the file is.
 """
 from __future__ import annotations
 
+import ctypes
 import sys
+from ctypes import wintypes
 
 WM_COPYDATA = 0x004A
 _MARK = "Instance_Hash_Minor"
@@ -30,9 +32,6 @@ def add_to_plate(path: str) -> bool:
     """True when the message was delivered; the load itself then happens on the UI queue."""
     if sys.platform != "win32":
         return False
-    import ctypes
-    from ctypes import wintypes
-
     class CopyData(ctypes.Structure):
         _fields_ = [
             ("dwData", ctypes.c_size_t),

@@ -1,6 +1,6 @@
 [project]
 name = "Line-Art-Studio"
-version = "1.0.0"
+version = "2.0.0"
 description = "Print a photo as one unbroken line of constant width that never crosses itself."
 requires-python = ">=3.12"
 readme = "docs/PLUGIN.md"

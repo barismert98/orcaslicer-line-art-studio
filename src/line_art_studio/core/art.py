@@ -10,7 +10,7 @@ from typing import Callable
 from . import shapes
 from .image import GrayImage
 
-MODES = ("tsp",)
+MODES = ("tsp", "waves", "hilbert")
 COLOR_CHANGES = ("none", "pause")
 MIN_SIZE = 60.0
 ROUTE_FIELDS = ("mode", "shape", "width", "height", "line_width", "spacing", "invert", "gamma", "contrast", "margin", "auto_tone")

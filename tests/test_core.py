@@ -167,6 +167,32 @@ def test_clean_removes_a_point_too_close_to_another_strand():
     assert (10, 0.2) not in fixed and tour.crowded(fixed, 0.4) == set()
 
 
+def test_corners_become_curves_that_keep_the_ends():
+    corner = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]
+    curved = tour.soften(corner, 0.4)
+    assert curved[0] == corner[0] and curved[-1] == corner[-1] and (10.0, 0.0) not in curved
+    assert len(curved) > len(corner)
+
+
+def test_a_corner_stays_sharp_where_its_curve_would_meet_another_strand():
+    # the curve would cut the corner at (10, 0) right through the short strand that sits inside it
+    path = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (7.0, 10.0), (7.0, 2.5), (6.5, 2.5), (6.5, 10.0)]
+    curved = tour.soften(path, 0.4)
+    assert not tour.crossings(curved) and tour.crowded(curved, 0.4) == set()
+
+
+def test_the_short_tour_visits_every_point_once_and_is_short():
+    import random
+
+    dice = random.Random(3)
+    points = [(dice.random() * 30, dice.random() * 30) for _ in range(500)]
+    order = tour._short_tour(points, 30.0, lambda: None)
+    assert sorted(order) == list(range(len(points)))
+    visited = [points[index] for index in order]
+    length = sum(math.dist(a, b) for a, b in zip(visited, visited[1:] + visited[:1]))
+    assert length < 0.85 * math.sqrt(len(points) * 30 * 30)  # the best possible is near 0.74
+
+
 def test_width_is_constant():
     a = art()
     assert set(a.widths) == {PARAMS.line_width} and len(a.widths) == len(a.points) - 1
@@ -366,7 +392,9 @@ def test_real_slice_end_to_end(path):
     lines = outcome.text.split("\n")
     start, end = lines.index(START_MARK), lines.index(END_MARK)
     top = splice.locate(text.split("\n"))
-    assert lines[end + 1] == text.split("\n")[top.region_end]
+    standing = splice.standing_tags(text.split("\n"), top.region_end)
+    assert len(standing) == 2 and lines[end + 1 : end + 3] == standing  # the preview goes on with the slicer's own
+    assert lines[end + 3] == text.split("\n")[top.region_end]
     assert lines[start + 1].startswith("; layer height 0.2")
     assert pipeline.process(outcome.text, job(), config.get).text == outcome.text
 

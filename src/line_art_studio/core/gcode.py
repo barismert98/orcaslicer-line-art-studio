@@ -1,11 +1,32 @@
 """Turns an Art into G-code lines placed on the bed at a given center."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from .art import Art
 
 START_MARK = "; LINE_ART_STUDIO_START"
 END_MARK = "; LINE_ART_STUDIO_END"
 Z_FEED = 1200  # mm/min, gentle on the plunge back to the print surface
+NO_RETRACTION = 1e-6  # mm of filament: less than this is no retraction to write
+
+
+@dataclass(frozen=True)
+class PreviewTags:
+    """The comments a slicer preview reads to draw each move at its real width. They move nothing."""
+
+    feature: str
+    width: str
+
+
+BAMBU_TAGS = PreviewTags("; FEATURE: ", "; LINE_WIDTH: ")
+COMMON_TAGS = PreviewTags(";TYPE:", ";WIDTH:")
+LINE_FEATURE = "Outer wall"  # the slicer's own name for a visible line; its preview knows no others
+
+
+def tags_in(lines: list) -> PreviewTags:
+    """The comment style this file uses."""
+    return BAMBU_TAGS if any(line.startswith(BAMBU_TAGS.feature) for line in lines) else COMMON_TAGS
 
 
 def _num(value: float, digits: int) -> str:
@@ -31,6 +52,8 @@ def emit(
     e_after: float | None = None,
     pause: bool = False,
     upper_layers: tuple = (),
+    debt_after: float | None = None,
+    tags: PreviewTags | None = None,
 ) -> list:
     """Lines for the art block.
 
@@ -38,6 +61,9 @@ def emit(
     extruder position the following G-code expects, restored here in absolute mode.
     `upper_layers` holds (z, marker comment lines) of further art layers; each retraces
     the previous one backward, so the line never has to travel.
+    `debt_after` leaves the filament retracted by that much at the end, as the slicer's next
+    lines expect when the block sits between other objects; None retracts by the preset's length.
+    `tags` adds the comments that make the slicer's preview show the line at its own width.
     """
     m = art.machine
     hop = max(m.z_hop, 0.4)
@@ -72,6 +98,8 @@ def emit(
 
     def draw() -> None:
         nonlocal exact, written
+        if tags:
+            lines.extend((tags.feature + LINE_FEATURE, tags.width + _num(art.widths[0], 5)))
         for (x, y), amount in zip(points[1:], amounts):
             exact += amount
             rounded = round(exact, 5)
@@ -89,7 +117,10 @@ def emit(
         draw()
 
     position = written
-    move_e(-m.retract_length, m.retract_speed)
+    if debt_after is None:
+        move_e(-m.retract_length, m.retract_speed)
+    elif debt_after > NO_RETRACTION:
+        move_e(-debt_after, m.retract_speed)
     lines.append(f"G1 Z{_num(top_z + hop, 3)} F{Z_FEED}")
     if not relative_e and e_after is not None:
         lines.append(f"G92 E{_num(e_after, 5)}")

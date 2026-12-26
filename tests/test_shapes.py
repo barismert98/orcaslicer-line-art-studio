@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from core import art as A, modes, pipeline, placeholder, preview, shapes, splice, stipple, tsp
+from core import art as A, canvas, modes, pipeline, placeholder, preview, shapes, splice, stipple, tsp
 from core.image import GrayImage
 
 MACHINE = A.Machine(max_volumetric=15.0, relative_e=True)
@@ -95,13 +95,13 @@ def test_the_line_stays_inside_the_shape_by_half_its_width(shape):
 def test_a_square_is_mapped_exactly_as_before_shapes_existed():
     params = replace(A.Params(), auto_tone=False, contrast=1.0)
     image = gradient()
-    dark, grid = tsp._darkness(image, params)
+    dark, grid = canvas.darkness_grid(image, params)
     assert grid == image.width and dark == [1.0 - v / 255.0 for v in image.data]
 
 
 def test_outside_the_shape_is_marked_so_relaxing_cannot_pull_points_there():
     params = params_for("circle")
-    dark, grid = tsp._darkness(gradient(), params)
+    dark, grid = canvas.darkness_grid(gradient(), params)
     assert dark[0] == stipple.OUTSIDE and dark[grid * grid // 2 + grid // 2] != stipple.OUTSIDE
     assert stipple.estimate_points([stipple.OUTSIDE] * 16, 4, 10.0, 1.0) == 0
 
@@ -133,7 +133,7 @@ def test_the_base_mesh_is_the_outline(shape):
 @pytest.mark.parametrize("shape", ALL_SHAPES)
 def test_each_part_of_the_two_filament_base_is_closed(shape):
     """Curved outlines came out empty in a real slice until the triangles shared their vertices."""
-    data = placeholder.two_filament_3mf(rim_of(shape), 0.8, 1.0, 1, 2, (128.0, 128.0), "2.5.0")
+    data = placeholder.two_filament_3mf("line_art_studio_base", rim_of(shape), 0.8, 1.0, 1, 2, (128.0, 128.0), "2.5.0")
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         model = archive.read(f"3D/Objects/{placeholder.BASE_NAME}.model").decode()
     meshes = re.findall(r"<mesh>(.*?)</mesh>", model)
